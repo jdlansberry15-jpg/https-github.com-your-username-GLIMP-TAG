@@ -44,7 +44,7 @@ This avoids relying on client clocks and prevents a frozen, previously valid han
 
 ## Pose snapshot sanity checks
 
-The owner now sanitizes each sample before publishing it, and every peer checks an incoming snapshot before using it:
+The owner now sanitizes each sample before publishing it, and every peer checks an incoming snapshot before using it. The checks explicitly reject NaN and Infinity values:
 
 - Head local position must be finite and no more than **3.0 m** from the player root.
 - A tracked hand local position must be finite and no more than **4.0 m** from the player root.

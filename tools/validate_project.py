@@ -232,6 +232,30 @@ def validate(root):
         add("warning", "tracked-hand-pose-doc",
             "POSE_TRACKING.md should state Unity and Quest testing limits.")
 
+    pose_sanity_markers = [
+        "private const float MaxHeadLocalDistanceSquared = 9f;",
+        "private const float MaxHandLocalDistanceSquared = 16f;",
+        "private static bool IsSanePose(GlimpTagAvatarPoseSnapshot pose)",
+        "private static bool IsFinite(Vector3 value)",
+        "private static bool IsFiniteRotation(Quaternion value)",
+        "headPosition.sqrMagnitude > MaxHeadLocalDistanceSquared",
+        "leftHandPosition.sqrMagnitude <= MaxHandLocalDistanceSquared",
+        "rightHandPosition.sqrMagnitude <= MaxHandLocalDistanceSquared",
+        "lastPoseReceivedAt = sane ? Time.unscaledTime : float.NegativeInfinity;",
+        "!IsSanePose(AvatarPose.Value)",
+    ]
+    missing_pose_sanity = [marker for marker in pose_sanity_markers if marker not in pose_sync]
+    if missing_pose_sanity:
+        add("error", "pose-snapshot-sanity",
+            "Pose snapshot finite/range guards are incomplete: " + ", ".join(missing_pose_sanity))
+    elif ("NaN, Infinity" in pose_doc and "3.0 m" in pose_doc and
+          "4.0 m" in pose_doc and "not a movement anti-cheat system" in pose_doc):
+        add("pass", "pose-snapshot-sanity",
+            "Owner capture and remote/server consumption reject malformed vectors and rotations; bad hands are marked untracked.")
+    else:
+        add("warning", "pose-snapshot-sanity-doc",
+            "POSE_TRACKING.md should document the finite-value and local-range guards.")
+
     rig_fall = network_rig
     fall_markers = ["fallResetHeight", "fallResetCooldown", "Time.unscaledTime", "ResetOwnerToSpawn()", "IsOwner"]
     missing_fall = [marker for marker in fall_markers if marker not in rig_fall]

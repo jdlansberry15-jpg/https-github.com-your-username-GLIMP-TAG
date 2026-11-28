@@ -248,7 +248,7 @@ def validate(root):
     if missing_pose_sanity:
         add("error", "pose-snapshot-sanity",
             "Pose snapshot finite/range guards are incomplete: " + ", ".join(missing_pose_sanity))
-    elif ("NaN, Infinity" in pose_doc and "3.0 m" in pose_doc and
+    elif ("NaN and Infinity" in pose_doc and "3.0 m" in pose_doc and
           "4.0 m" in pose_doc and "not a movement anti-cheat system" in pose_doc):
         add("pass", "pose-snapshot-sanity",
             "Owner capture and remote/server consumption reject malformed vectors and rotations; bad hands are marked untracked.")

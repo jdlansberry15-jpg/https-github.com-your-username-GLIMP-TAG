@@ -94,6 +94,9 @@ public struct GlimpTagAvatarPoseSnapshot : INetworkSerializable, IEquatable<Glim
 /// </summary>
 public sealed class GlimpTagNetworkAvatarPoseSync : NetworkBehaviour
 {
+    // Reject malformed tracking samples before they can poison remote transforms or tag checks.
+    private const float MaxHeadLocalDistanceSquared = 9f;
+    private const float MaxHandLocalDistanceSquared = 16f;
     [Header("Owner tracking sources")]
     [SerializeField] private Transform headSource;
     [SerializeField] private Transform leftHandSource;
@@ -126,7 +129,7 @@ public sealed class GlimpTagNetworkAvatarPoseSync : NetworkBehaviour
     /// </summary>
     public bool HasFreshPose(float maxAgeSeconds)
     {
-        if (!IsServer || !IsSpawned || !AvatarPose.Value.IsValid ||
+        if (!IsServer || !IsSpawned || !IsSanePose(AvatarPose.Value) ||
             float.IsNegativeInfinity(lastPoseReceivedAt))
             return false;
 
@@ -153,14 +156,14 @@ public sealed class GlimpTagNetworkAvatarPoseSync : NetworkBehaviour
     {
         AvatarPose.OnValueChanged += OnAvatarPoseChanged;
 
-        if (IsServer && AvatarPose.Value.IsValid)
+        if (IsServer && IsSanePose(AvatarPose.Value))
             lastPoseReceivedAt = Time.unscaledTime;
 
         if (IsOwner)
         {
             // Do not publish prefab-default hand positions before the first XR tracking update.
             AvatarPose.Value = CapturePose(false);
-            if (IsServer && AvatarPose.Value.IsValid)
+            if (IsServer && IsSanePose(AvatarPose.Value))
                 lastPoseReceivedAt = Time.unscaledTime;
             nextSendTime = Time.unscaledTime + 1f / Mathf.Max(1f, sendRate);
         }
@@ -170,7 +173,7 @@ public sealed class GlimpTagNetworkAvatarPoseSync : NetworkBehaviour
             SetTargetActive(remoteRightHand, false);
         }
 
-        if (!IsOwner && AvatarPose.Value.IsValid)
+        if (!IsOwner && IsSanePose(AvatarPose.Value))
         {
             targetPose = AvatarPose.Value;
             hasRemotePose = true;
@@ -217,29 +220,75 @@ public sealed class GlimpTagNetworkAvatarPoseSync : NetworkBehaviour
         if (headSource == null)
             return GlimpTagAvatarPoseSnapshot.Identity;
 
+        Vector3 headPosition = transform.InverseTransformPoint(headSource.position);
+        Quaternion inverseRootRotation = Quaternion.Inverse(transform.rotation);
+        Quaternion headRotation = inverseRootRotation * headSource.rotation;
+
+        // XR providers can briefly report invalid transforms during tracking loss.
+        // Never publish NaN, Infinity, or a wildly displaced head sample.
+        if (!IsFinite(headPosition) ||
+            headPosition.sqrMagnitude > MaxHeadLocalDistanceSquared ||
+            !IsFiniteRotation(headRotation))
+            return GlimpTagAvatarPoseSnapshot.Identity;
+
+        headRotation = headRotation.normalized;
+
         bool leftTracked = includeHandTracking && leftHandSource != null &&
             leftHandSource.gameObject.activeInHierarchy;
         bool rightTracked = includeHandTracking && rightHandSource != null &&
             rightHandSource.gameObject.activeInHierarchy;
-        Quaternion inverseRootRotation = Quaternion.Inverse(transform.rotation);
-        uint sequence = unchecked(++poseSequence);
 
+        Vector3 leftHandPosition = Vector3.zero;
+        Quaternion leftHandRotation = Quaternion.identity;
+        if (leftTracked)
+        {
+            leftHandPosition = transform.InverseTransformPoint(leftHandSource.position);
+            leftHandRotation = inverseRootRotation * leftHandSource.rotation;
+            leftTracked = IsFinite(leftHandPosition) &&
+                leftHandPosition.sqrMagnitude <= MaxHandLocalDistanceSquared &&
+                IsFiniteRotation(leftHandRotation);
+
+            if (leftTracked)
+                leftHandRotation = leftHandRotation.normalized;
+            else
+            {
+                leftHandPosition = Vector3.zero;
+                leftHandRotation = Quaternion.identity;
+            }
+        }
+
+        Vector3 rightHandPosition = Vector3.zero;
+        Quaternion rightHandRotation = Quaternion.identity;
+        if (rightTracked)
+        {
+            rightHandPosition = transform.InverseTransformPoint(rightHandSource.position);
+            rightHandRotation = inverseRootRotation * rightHandSource.rotation;
+            rightTracked = IsFinite(rightHandPosition) &&
+                rightHandPosition.sqrMagnitude <= MaxHandLocalDistanceSquared &&
+                IsFiniteRotation(rightHandRotation);
+
+            if (rightTracked)
+                rightHandRotation = rightHandRotation.normalized;
+            else
+            {
+                rightHandPosition = Vector3.zero;
+                rightHandRotation = Quaternion.identity;
+            }
+        }
+
+        uint sequence = unchecked(++poseSequence);
         return new GlimpTagAvatarPoseSnapshot
         {
             IsValid = true,
             Sequence = sequence,
             LeftHandTracked = leftTracked,
             RightHandTracked = rightTracked,
-            HeadPosition = transform.InverseTransformPoint(headSource.position),
-            HeadRotation = inverseRootRotation * headSource.rotation,
-            LeftHandPosition = leftTracked
-                ? transform.InverseTransformPoint(leftHandSource.position) : Vector3.zero,
-            LeftHandRotation = leftTracked
-                ? inverseRootRotation * leftHandSource.rotation : Quaternion.identity,
-            RightHandPosition = rightTracked
-                ? transform.InverseTransformPoint(rightHandSource.position) : Vector3.zero,
-            RightHandRotation = rightTracked
-                ? inverseRootRotation * rightHandSource.rotation : Quaternion.identity
+            HeadPosition = headPosition,
+            HeadRotation = headRotation,
+            LeftHandPosition = leftHandPosition,
+            LeftHandRotation = leftHandRotation,
+            RightHandPosition = rightHandPosition,
+            RightHandRotation = rightHandRotation
         };
     }
 
@@ -247,23 +296,75 @@ public sealed class GlimpTagNetworkAvatarPoseSync : NetworkBehaviour
         GlimpTagAvatarPoseSnapshot previous,
         GlimpTagAvatarPoseSnapshot current)
     {
+        bool sane = IsSanePose(current);
         if (IsServer && current.Sequence != previous.Sequence)
-            lastPoseReceivedAt = current.IsValid ? Time.unscaledTime : float.NegativeInfinity;
+            lastPoseReceivedAt = sane ? Time.unscaledTime : float.NegativeInfinity;
 
         if (IsOwner)
             return;
 
-        targetPose = current;
-        hasRemotePose = current.IsValid;
-        if (!current.IsValid)
+        if (!sane)
         {
+            hasRemotePose = false;
             SetTargetActive(remoteLeftHand, false);
             SetTargetActive(remoteRightHand, false);
             return;
         }
 
+        targetPose = current;
+        hasRemotePose = true;
         SetTargetActive(remoteLeftHand, current.LeftHandTracked);
         SetTargetActive(remoteRightHand, current.RightHandTracked);
+    }
+
+    private static bool IsSanePose(GlimpTagAvatarPoseSnapshot pose)
+    {
+        if (!pose.IsValid ||
+            !IsFinite(pose.HeadPosition) ||
+            pose.HeadPosition.sqrMagnitude > MaxHeadLocalDistanceSquared ||
+            !IsFiniteRotation(pose.HeadRotation))
+            return false;
+
+        if (pose.LeftHandTracked &&
+            (!IsFinite(pose.LeftHandPosition) ||
+             pose.LeftHandPosition.sqrMagnitude > MaxHandLocalDistanceSquared ||
+             !IsFiniteRotation(pose.LeftHandRotation)))
+            return false;
+
+        if (pose.RightHandTracked &&
+            (!IsFinite(pose.RightHandPosition) ||
+             pose.RightHandPosition.sqrMagnitude > MaxHandLocalDistanceSquared ||
+             !IsFiniteRotation(pose.RightHandRotation)))
+            return false;
+
+        return true;
+    }
+
+    private static bool IsFinite(Vector3 value)
+    {
+        return IsFinite(value.x) && IsFinite(value.y) && IsFinite(value.z);
+    }
+
+    private static bool IsFinite(Quaternion value)
+    {
+        return IsFinite(value.x) && IsFinite(value.y) &&
+            IsFinite(value.z) && IsFinite(value.w);
+    }
+
+    private static bool IsFiniteRotation(Quaternion value)
+    {
+        if (!IsFinite(value))
+            return false;
+
+        float squaredMagnitude = value.x * value.x + value.y * value.y +
+            value.z * value.z + value.w * value.w;
+        return IsFinite(squaredMagnitude) &&
+            squaredMagnitude >= 0.25f && squaredMagnitude <= 4f;
+    }
+
+    private static bool IsFinite(float value)
+    {
+        return !float.IsNaN(value) && !float.IsInfinity(value);
     }
 
     private void ApplyPoseImmediately(GlimpTagAvatarPoseSnapshot pose)

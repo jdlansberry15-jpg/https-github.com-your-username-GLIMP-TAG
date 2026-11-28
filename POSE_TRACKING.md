@@ -40,3 +40,16 @@ Each owner pose snapshot now includes a monotonically increasing sequence number
 The server records its own local receipt time whenever the sequence changes. Tag validation requires the attacking player's pose to have arrived within the host-configured 0.75 second freshness window. A target's head/hand points are used only while that target snapshot is also fresh; otherwise the validator falls back to the target's synchronized root/torso position.
 
 This avoids relying on client clocks and prevents a frozen, previously valid hand pose from remaining eligible indefinitely. The extra sequence field adds four bytes to the pose snapshot before transport overhead.
+
+
+## Pose snapshot sanity checks
+
+The owner now sanitizes each sample before publishing it, and every peer checks an incoming snapshot before using it:
+
+- Head local position must be finite and no more than **3.0 m** from the player root.
+- A tracked hand local position must be finite and no more than **4.0 m** from the player root.
+- Head and tracked-hand rotations must have finite components and a rotation magnitude in the accepted range.
+- A malformed head sample publishes an invalid snapshot. A malformed individual hand is marked untracked and serialized with zero position and identity rotation.
+- Remote replicas ignore malformed snapshots and hide both hand visuals; the server also treats the sample as stale for tag validation.
+
+These are defensive packet/transform sanity checks, not a movement anti-cheat system. A modified client can still send plausible but false poses, and the player root remains owner-authoritative. The changes have not been Unity-compiled or Quest-tested; controller/hand tracking loss and two-player Relay testing remain required.

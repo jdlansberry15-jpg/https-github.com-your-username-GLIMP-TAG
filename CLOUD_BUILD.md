@@ -44,7 +44,7 @@ https://docs.unity.com/en-us/build-automation/advanced-build-configuration/run-c
 ## Set up the cloud build from a Chromebook
 
 1. Open the Unity Dashboard in Chrome and sign in with a Unity ID.
-2. Open DevOps → Build Automation.
+2. In the Unity Dashboard, open **Development → Build Automation → Configurations**. If Build Automation is not listed in the Development shortcuts, use the **+** next to Shortcuts to add it. The current Unity guide uses this navigation: https://docs.unity.com/en-us/build-automation/basic-build-configuration/overview.
 3. Create or select a Unity project.
 4. Connect the GitHub source repository:
    jdlansberry15-jpg/https-github.com-your-username-GLIMP-TAG

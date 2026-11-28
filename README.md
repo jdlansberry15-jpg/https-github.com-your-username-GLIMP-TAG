@@ -9,7 +9,7 @@ GLIMP TAG is an original arm-swing VR tag-game prototype for Meta Quest 2, Quest
 - Hand-contact locomotion with tracking-loss recovery, own-collider filtering, and speed limits
 - An original generated forest arena with treehouse, circular bridge, climbing trees, gazebo, cave, rocks, and eight spawn points
 - Editor-generated network player prefab with local owner XR rig and remote avatar visuals
-- Head and hand pose synchronization at a default 20 Hz, including explicit per-hand tracking-validity flags and hidden remote hands during tracking loss
+- Head and hand pose synchronization at a default 20 Hz, including per-hand tracking validity, malformed/NaN pose rejection, bounded local pose ranges, and hidden remote hands during tracking loss
 - Relay room-code lobby with Create Room, Join Room, Copy Room Code, player count, and Leave Room
 - Room-scoped Vivox proximity voice starts microphone-muted; players explicitly unmute from the wrist/lobby menu and is muted again when the app pauses, loses focus, or quits
 - Unity Services anonymous sign-in and Relay-backed Netcode host/client setup

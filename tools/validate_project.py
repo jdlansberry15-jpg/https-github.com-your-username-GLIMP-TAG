@@ -31,6 +31,8 @@ FILES = [
     "Assets/GLIMP_TAG/Scripts/GlimpTagNetworkAvatarPoseSync.cs",
     "Assets/GLIMP_TAG/Scripts/GlimpTagNetworkTagger.cs",
     "Assets/GLIMP_TAG/Scripts/GlimpTagNetworkPlayerRig.cs",
+    "Assets/GLIMP_TAG/Scripts/GlimpTagXRHandInput.cs",
+    "Assets/GLIMP_TAG/XR_INPUT.md",
     "Assets/GLIMP_TAG/Scripts/GlimpTagRelaySession.cs",
     "Assets/GLIMP_TAG/Scripts/GlimpTagVoiceChat.cs",
     "Assets/GLIMP_TAG/Scripts/GlimpTagWristMenu.cs",
@@ -231,6 +233,35 @@ def validate(root):
     else:
         add("warning", "tracked-hand-pose-doc",
             "POSE_TRACKING.md should state Unity and Quest testing limits.")
+
+    xr_hand_source = texts.get("Assets/GLIMP_TAG/Scripts/GlimpTagXRHandInput.cs", "")
+    xr_input_doc = texts.get("Assets/GLIMP_TAG/XR_INPUT.md", "")
+    xr_pose_markers = [
+        "private const float MaxHandPositionSquared = 16f;",
+        "private const float MinRotationSquaredMagnitude = 0.25f;",
+        "private const float MaxRotationSquaredMagnitude = 4f;",
+        "private static bool IsValidPose(Pose pose)",
+        "IsFinite(pose.position)",
+        "pose.position.sqrMagnitude > MaxHandPositionSquared",
+        "rotationMagnitudeSquared >= MinRotationSquaredMagnitude",
+        "rotationMagnitudeSquared <= MaxRotationSquaredMagnitude",
+        "return ApplyPose(target, handPose);",
+        "return ApplyPose(target, controllerPose);",
+        "if (!IsValidPose(localPose))",
+        "localPose.rotation.normalized",
+    ]
+    missing_xr_pose = [marker for marker in xr_pose_markers if marker not in xr_hand_source]
+    if missing_xr_pose:
+        add("error", "local-xr-pose-sanity",
+            "Local XR hand input is missing finite/range/rotation guards: " + ", ".join(missing_xr_pose))
+    elif ("4.0 m" in xr_input_doc and "NaN or Infinity" in xr_input_doc and
+          "disables only that hand proxy" in xr_input_doc and
+          "not proof of correct tracking" in xr_input_doc):
+        add("pass", "local-xr-pose-sanity",
+            "Palm, wrist, and controller poses are bounded and normalized before local transform assignment; invalid hands deactivate independently.")
+    else:
+        add("warning", "local-xr-pose-doc",
+            "XR_INPUT.md should document the local 4 m pose bound and device-test limitations.")
 
     pose_sanity_markers = [
         "private const float MaxHeadLocalDistanceSquared = 9f;",

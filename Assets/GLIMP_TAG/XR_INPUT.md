@@ -33,3 +33,15 @@ This remains prototype movement. Tracking-origin behavior, collisions, hand plac
 
 ## Build status
 The editor-generated prefab and scene have not been compiled or tested. No APK has been produced. See CLOUD_BUILD.md for the Chromebook-friendly cloud build route.
+
+## Local pose sanitation (Update 24)
+
+Before a palm, wrist-root, or Touch-controller pose is written to a hand proxy, the input driver now checks:
+- All position components are finite (no NaN or Infinity).
+- The local position is within a 4.0 m radius of the tracking-space origin.
+- All quaternion components are finite and its squared magnitude is within 0.25–4.0; accepted rotations are normalized before use.
+- The final transform assignment repeats the validation as a last safety boundary.
+
+A rejected hand pose disables only that hand proxy. The locomotion component treats an inactive proxy as untracked and clears that hand's movement history, so a bad sample cannot become a large movement impulse on the next valid frame. The other hand and the controller fallback can continue independently.
+
+This is defensive input filtering, not proof of correct tracking. The limits are conservative prototype bounds and still need calibration with real Quest hand tracking, controller fallback, recentering, and different player heights.

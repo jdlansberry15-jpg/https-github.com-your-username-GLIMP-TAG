@@ -10,6 +10,11 @@ using UnityEngine.XR.Hands;
 /// </summary>
 public sealed class GlimpTagXRHandInput : MonoBehaviour
 {
+    // XR providers can briefly emit malformed poses during tracking transitions.
+    // Keep local hand proxies inside the same 4 m envelope used by network pose validation.
+    private const float MaxHandPositionSquared = 16f;
+    private const float MinRotationSquaredMagnitude = 0.25f;
+    private const float MaxRotationSquaredMagnitude = 4f;
     [Header("Tracking space")]
     [SerializeField] private Transform trackingSpace;
 
@@ -141,16 +146,10 @@ public sealed class GlimpTagXRHandInput : MonoBehaviour
             return false;
 
         if (preferHandTracking && TryGetTrackedHandPose(handedness, out Pose handPose))
-        {
-            ApplyPose(target, handPose);
-            return true;
-        }
+            return ApplyPose(target, handPose);
 
         if (TryGetControllerPose(controller, out Pose controllerPose))
-        {
-            ApplyPose(target, controllerPose);
-            return true;
-        }
+            return ApplyPose(target, controllerPose);
 
         SetTargetActive(target, false);
         return false;
@@ -171,11 +170,11 @@ public sealed class GlimpTagXRHandInput : MonoBehaviour
 
         XRHandJoint palm = hand.GetJoint(XRHandJointID.Palm);
         if (palm.TryGetPose(out pose))
-            return true;
+            return IsValidPose(pose);
 
         // Wrist root pose is a safe fallback if the provider does not expose the palm joint.
         pose = hand.rootPose;
-        return true;
+        return IsValidPose(pose);
     }
 
     private static bool TryGetControllerPose(InputDevice device, out Pose pose)
@@ -188,24 +187,69 @@ public sealed class GlimpTagXRHandInput : MonoBehaviour
             !device.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion rotation))
             return false;
 
-        pose = new Pose(position, rotation);
+        Pose candidate = new Pose(position, rotation);
+        if (!IsValidPose(candidate))
+            return false;
+
+        pose = new Pose(position, rotation.normalized);
         return true;
     }
 
-    private void ApplyPose(Transform target, Pose localPose)
+    private bool ApplyPose(Transform target, Pose localPose)
     {
+        // Validate again at the final transform boundary so future pose sources
+        // cannot bypass the finite-value and range checks.
+        if (!IsValidPose(localPose))
+        {
+            SetTargetActive(target, false);
+            return false;
+        }
+
+        Quaternion normalizedRotation = localPose.rotation.normalized;
         if (trackingSpace != null)
         {
             target.SetPositionAndRotation(
                 trackingSpace.TransformPoint(localPose.position),
-                trackingSpace.rotation * localPose.rotation);
+                trackingSpace.rotation * normalizedRotation);
         }
         else
         {
-            target.SetPositionAndRotation(localPose.position, localPose.rotation);
+            target.SetPositionAndRotation(localPose.position, normalizedRotation);
         }
 
         SetTargetActive(target, true);
+        return true;
+    }
+
+    private static bool IsValidPose(Pose pose)
+    {
+        if (!IsFinite(pose.position) ||
+            pose.position.sqrMagnitude > MaxHandPositionSquared)
+            return false;
+
+        Quaternion rotation = pose.rotation;
+        if (!IsFinite(rotation.x) || !IsFinite(rotation.y) ||
+            !IsFinite(rotation.z) || !IsFinite(rotation.w))
+            return false;
+
+        float rotationMagnitudeSquared =
+            rotation.x * rotation.x + rotation.y * rotation.y +
+            rotation.z * rotation.z + rotation.w * rotation.w;
+
+        return !float.IsNaN(rotationMagnitudeSquared) &&
+            !float.IsInfinity(rotationMagnitudeSquared) &&
+            rotationMagnitudeSquared >= MinRotationSquaredMagnitude &&
+            rotationMagnitudeSquared <= MaxRotationSquaredMagnitude;
+    }
+
+    private static bool IsFinite(Vector3 value)
+    {
+        return IsFinite(value.x) && IsFinite(value.y) && IsFinite(value.z);
+    }
+
+    private static bool IsFinite(float value)
+    {
+        return !float.IsNaN(value) && !float.IsInfinity(value);
     }
 
     private static void SetTargetActive(Transform target, bool active)

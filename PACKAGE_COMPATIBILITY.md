@@ -1,6 +1,6 @@
 # GLIMP TAG package and build compatibility notes
 
-Last checked: 2026-11-18
+Last checked: 2026-12-01
 
 ## Editor and cloud build
 
@@ -12,7 +12,7 @@ Official references:
 - [Unity Build Automation supported Unity versions](https://docs.unity.com/en-us/build-automation/reference/supported-unity-versions)
 - [Unity Build Automation build configuration](https://docs.unity.com/en-us/build-automation/basic-build-configuration/overview)
 
-## Netcode for GameObjects
+## Meta OpenXR dependency alignment (critical resolver fix)\n\nThe project pins `com.unity.xr.meta-openxr` **2.7.0**. Its published Unity Package Manager registry metadata declares these package dependencies:\n\n- `com.unity.xr.openxr` **1.18.0**\n- `com.unity.xr.management` **4.7.0**\n- `com.unity.xr.core-utils` **2.6.0**\n- `com.unity.xr.arfoundation` **6.6.0**\n- `com.unity.xr.compositionlayers` **2.4.0**\n\nThe previous direct manifest pins (`com.unity.xr.openxr` 1.16.1 and `com.unity.xr.management` 4.6.1) were lower than Meta OpenXR 2.7.0’s declared dependencies. Those direct pins could make the Package Manager dependency graph unsatisfiable. The manifest and static validator now pin the compatible versions above. OpenXR 1.18.0 and XR Plug-in Management 4.7.0 are published package versions; XR Core Utilities 2.6.0 is also published.\n\nRegistry references (checked 2026-12-01):\n- [Unity OpenXR Meta package metadata](https://packages.unity.com/com.unity.xr.meta-openxr)\n- [OpenXR Plugin package metadata](https://packages.unity.com/com.unity.xr.openxr)\n- [XR Plug-in Management package metadata](https://packages.unity.com/com.unity.xr.management)\n- [XR Core Utilities package metadata](https://packages.unity.com/com.unity.xr.core-utils)\n\nThis resolves the identified version-floor mismatch in the manifest. It does not prove that all transitive packages resolve in Unity 6000.3.28f1, nor that scripts compile. The first Unity Build Automation run must still confirm Package Manager resolution and compilation.\n\n## Netcode for GameObjects
 
 The project pins `com.unity.netcode.gameobjects` **2.13.3**.
 

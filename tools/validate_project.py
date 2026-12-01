@@ -13,9 +13,12 @@ PACKAGES = {
     "com.unity.services.multiplayer": "2.4.1",
     "com.unity.transport": "2.7.5",
     "com.unity.xr.hands": "1.7.3",
-    "com.unity.xr.management": "4.6.1",
+    "com.unity.xr.core-utils": "2.6.0",
+    "com.unity.xr.management": "4.7.0",
     "com.unity.xr.meta-openxr": "2.7.0",
-    "com.unity.xr.openxr": "1.16.1",
+    "com.unity.xr.openxr": "1.18.0",
+    "com.unity.xr.arfoundation": "6.6.0",
+    "com.unity.xr.compositionlayers": "2.4.0",
     "com.unity.services.vivox": "16.12.1",
 }
 FILES = [

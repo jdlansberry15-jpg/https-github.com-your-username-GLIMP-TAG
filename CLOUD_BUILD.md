@@ -7,10 +7,13 @@ The repository is being prepared for Unity Build Automation so the Android build
 The project is pinned to **Unity 6000.3.28f1 (Unity 6.3 LTS)** in ProjectSettings/ProjectVersion.txt. Unity Build Automation currently lists Unity 6000.3 LTS as supported.
 
 The manifest pins these XR and multiplayer dependencies:
-- OpenXR Plugin 1.16.1
-- XR Plug-in Management 4.6.1
+- OpenXR Plugin 1.18.0
+- XR Plug-in Management 4.7.0
 - XR Hands 1.7.3
+- XR Core Utilities 2.6.0
 - Unity OpenXR Meta 2.7.0
+- AR Foundation 6.6.0 (Meta OpenXR dependency)
+- XR Composition Layers 2.4.0 (Meta OpenXR dependency)
 - Unity Transport 2.7.5
 - Input System 1.20.1
 - Multiplayer Services 2.4.1
@@ -19,7 +22,7 @@ The manifest pins these XR and multiplayer dependencies:
 
 **Netcode compatibility correction:** an older version of this guide called NGO 2.13.3 a pre-release for Unity 6000.3. That was outdated. Unity's 6000.3.26f1 release notes show NGO being updated from 2.13.2 to 2.13.3, so 2.13.3 is the released 6000.3 package line used by this 6000.3.28f1 project. The 6000.3 package listing now shows 2.14.0 as a separate pre-release; do not upgrade to 2.14.0 without a compile and multiplayer regression test.
 
-The manifest pins are not proof that every package has resolved or compiled in this project. The first Unity Build Automation run must still confirm Package Manager resolution and C# compilation. See PACKAGE_COMPATIBILITY.md for the source links and status.
+**Quest XR package dependency correction (2026-12-01):** Meta OpenXR 2.7.0 declares minimum dependencies on OpenXR 1.18.0, XR Plug-in Management 4.7.0, XR Core Utilities 2.6.0, AR Foundation 6.6.0, and XR Composition Layers 2.4.0. The earlier direct pins of OpenXR 1.16.1 and XR Plug-in Management 4.6.1 were below those requirements and could prevent Package Manager resolution. The manifest and static preflight are now aligned to the published dependency set. This is a manifest-level correction, not proof that Unity Package Manager has resolved or compiled the full project. See PACKAGE_COMPATIBILITY.md for the package registry evidence.\n\nThe manifest pins are not proof that every package has resolved or compiled in this project. The first Unity Build Automation run must still confirm Package Manager resolution and C# compilation. See PACKAGE_COMPATIBILITY.md for the source links and status.
 
 ## Required pre-export hook
 

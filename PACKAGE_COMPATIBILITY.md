@@ -57,3 +57,12 @@ Not verified:
 - Runtime performance, comfort, hand tracking, or multiplayer behavior on Quest 2, Quest 3, or Quest 3S.
 
 The GitHub Actions preflight checks source presence, JSON pins, and expected code markers. It is not a Unity compiler or APK builder.
+
+
+## XR headset tracking-state API
+
+The local HMD camera driver uses `CommonUsages.isTracked` when the active XR runtime exposes it. Unity 6000.3 documents this as an `InputFeatureUsage<bool>` indicating whether the device is currently tracked. The implementation deliberately treats this feature as optional: if the runtime does not expose it, finite/range-checked center-eye position and rotation data remain usable.
+
+- [Unity 6000.3 CommonUsages.isTracked](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/xr/commonusages/istracked)
+
+This API reference confirms the symbol exists in the pinned Unity line; it does not confirm the Meta OpenXR runtime reports the feature consistently on Quest 2, Quest 3, or Quest 3S. That must be checked in the first Unity cloud build and on-device test.

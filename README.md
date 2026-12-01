@@ -4,7 +4,7 @@ GLIMP TAG is an original arm-swing VR tag-game prototype for Meta Quest 2, Quest
 
 ## Current vertical-slice scaffold
 
-- Unity XR center-eye camera tracking
+- Unity XR center-eye camera tracking with optional isTracked checks, finite/range-bounded head poses, normalized rotations, and safe tracking-loss retention
 - XR Hands palm tracking with Quest Touch controller fallback, including local NaN/Infinity rejection, bounded 4 m hand-pose checks, normalized rotations, and independent hand deactivation during invalid tracking
 - Hand-contact locomotion with tracking-loss recovery, own-collider filtering, and speed limits
 - An original generated forest arena with treehouse, circular bridge, climbing trees, gazebo, cave, rocks, and eight spawn points

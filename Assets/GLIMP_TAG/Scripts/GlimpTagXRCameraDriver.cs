@@ -3,17 +3,24 @@ using UnityEngine;
 using UnityEngine.XR;
 
 /// <summary>
-/// Applies the XR center-eye pose to the camera relative to the player's tracking space.
+/// Applies a validated XR center-eye pose to the camera relative to the player's tracking space.
 /// This is a lightweight alternative to a manually assembled XR Origin prefab.
+/// Invalid or temporarily untracked headset samples leave the last safe camera pose untouched.
 /// </summary>
 public sealed class GlimpTagXRCameraDriver : MonoBehaviour
 {
+    private const float MaxHeadLocalPositionSquared = 9f;
+    private const float MinRotationSquaredMagnitude = 0.25f;
+    private const float MaxRotationSquaredMagnitude = 4f;
+
     [SerializeField] private Transform trackingSpace;
     [SerializeField] private Transform headCamera;
 
     private readonly List<XRInputSubsystem> inputSubsystems = new List<XRInputSubsystem>(2);
     private InputDevice headDevice;
     private float nextTrackingModeRequest;
+
+    public bool HasValidHeadPose { get; private set; }
 
     public void Configure(Transform space, Transform cameraTransform)
     {
@@ -37,6 +44,7 @@ public sealed class GlimpTagXRCameraDriver : MonoBehaviour
         InputDevices.deviceConnected -= OnDeviceChanged;
         InputDevices.deviceDisconnected -= OnDeviceChanged;
         Application.onBeforeRender -= UpdateHeadPose;
+        HasValidHeadPose = false;
     }
 
     private void Update()
@@ -52,8 +60,11 @@ public sealed class GlimpTagXRCameraDriver : MonoBehaviour
 
     private void OnDeviceChanged(InputDevice device)
     {
-        if ((device.characteristics & InputDeviceCharacteristics.HeadMounted) != 0)
-            headDevice = device;
+        if ((device.characteristics & InputDeviceCharacteristics.HeadMounted) == 0)
+            return;
+
+        headDevice = device.isValid ? device : default;
+        HasValidHeadPose = false;
     }
 
     private void RequestFloorTrackingMode()
@@ -74,15 +85,39 @@ public sealed class GlimpTagXRCameraDriver : MonoBehaviour
     private void UpdateHeadPose()
     {
         if (headCamera == null)
+        {
+            HasValidHeadPose = false;
             return;
+        }
 
         if (!headDevice.isValid)
             headDevice = InputDevices.GetDeviceAtXRNode(XRNode.Head);
 
-        if (!headDevice.isValid ||
-            !headDevice.TryGetFeatureValue(CommonUsages.centerEyePosition, out Vector3 position) ||
-            !headDevice.TryGetFeatureValue(CommonUsages.centerEyeRotation, out Quaternion rotation))
+        if (!headDevice.isValid)
+        {
+            HasValidHeadPose = false;
             return;
+        }
+
+        // Some XR runtimes expose isTracked while others omit it. If supplied,
+        // a false value is authoritative; if unsupported, validated pose data
+        // remains the fallback.
+        if (headDevice.TryGetFeatureValue(CommonUsages.isTracked, out bool isTracked) &&
+            !isTracked)
+        {
+            HasValidHeadPose = false;
+            return;
+        }
+
+        if (!headDevice.TryGetFeatureValue(CommonUsages.centerEyePosition, out Vector3 position) ||
+            !headDevice.TryGetFeatureValue(CommonUsages.centerEyeRotation, out Quaternion rotation) ||
+            !IsValidHeadPose(position, rotation))
+        {
+            HasValidHeadPose = false;
+            return;
+        }
+
+        rotation = rotation.normalized;
 
         if (trackingSpace != null)
         {
@@ -93,5 +128,37 @@ public sealed class GlimpTagXRCameraDriver : MonoBehaviour
         {
             headCamera.SetPositionAndRotation(position, rotation);
         }
+
+        HasValidHeadPose = true;
+    }
+
+    private static bool IsValidHeadPose(Vector3 position, Quaternion rotation)
+    {
+        if (!IsFinite(position) ||
+            position.sqrMagnitude > MaxHeadLocalPositionSquared)
+            return false;
+
+        if (!IsFinite(rotation.x) || !IsFinite(rotation.y) ||
+            !IsFinite(rotation.z) || !IsFinite(rotation.w))
+            return false;
+
+        float rotationMagnitudeSquared =
+            rotation.x * rotation.x + rotation.y * rotation.y +
+            rotation.z * rotation.z + rotation.w * rotation.w;
+
+        return !float.IsNaN(rotationMagnitudeSquared) &&
+            !float.IsInfinity(rotationMagnitudeSquared) &&
+            rotationMagnitudeSquared >= MinRotationSquaredMagnitude &&
+            rotationMagnitudeSquared <= MaxRotationSquaredMagnitude;
+    }
+
+    private static bool IsFinite(Vector3 value)
+    {
+        return IsFinite(value.x) && IsFinite(value.y) && IsFinite(value.z);
+    }
+
+    private static bool IsFinite(float value)
+    {
+        return !float.IsNaN(value) && !float.IsInfinity(value);
     }
 }

@@ -32,6 +32,7 @@ FILES = [
     "Assets/GLIMP_TAG/Scripts/GlimpTagNetworkTagger.cs",
     "Assets/GLIMP_TAG/Scripts/GlimpTagNetworkPlayerRig.cs",
     "Assets/GLIMP_TAG/Scripts/GlimpTagXRHandInput.cs",
+    "Assets/GLIMP_TAG/Scripts/GlimpTagXRCameraDriver.cs",
     "Assets/GLIMP_TAG/XR_INPUT.md",
     "Assets/GLIMP_TAG/Scripts/GlimpTagRelaySession.cs",
     "Assets/GLIMP_TAG/Scripts/GlimpTagVoiceChat.cs",
@@ -262,6 +263,33 @@ def validate(root):
     else:
         add("warning", "local-xr-pose-doc",
             "XR_INPUT.md should document the local 4 m pose bound and device-test limitations.")
+
+    camera_driver = texts.get("Assets/GLIMP_TAG/Scripts/GlimpTagXRCameraDriver.cs", "")
+    camera_pose_markers = [
+        "private const float MaxHeadLocalPositionSquared = 9f;",
+        "private const float MinRotationSquaredMagnitude = 0.25f;",
+        "private const float MaxRotationSquaredMagnitude = 4f;",
+        "CommonUsages.isTracked",
+        "private static bool IsValidHeadPose(Vector3 position, Quaternion rotation)",
+        "position.sqrMagnitude > MaxHeadLocalPositionSquared",
+        "rotationMagnitudeSquared >= MinRotationSquaredMagnitude",
+        "rotationMagnitudeSquared <= MaxRotationSquaredMagnitude",
+        "rotation = rotation.normalized;",
+        "HasValidHeadPose = false;",
+        "HasValidHeadPose = true;",
+    ]
+    missing_camera_pose = [marker for marker in camera_pose_markers if marker not in camera_driver]
+    if missing_camera_pose:
+        add("error", "local-xr-head-pose-sanity",
+            "Local XR camera is missing tracking/finite/range/rotation guards: " + ", ".join(missing_camera_pose))
+    elif ("3.0 m" in xr_input_doc and "CommonUsages.isTracked" in xr_input_doc and
+          "last safe camera transform untouched" in xr_input_doc and
+          "No Unity Editor compile" in xr_input_doc):
+        add("pass", "local-xr-head-pose-sanity",
+            "HMD center-eye samples are optionally tracking-state checked, finite/range bounded, normalized, and rejected without overwriting the last safe camera pose.")
+    else:
+        add("warning", "local-xr-head-pose-doc",
+            "XR_INPUT.md should document the 3 m HMD bound, optional isTracked feature, and Unity/Quest test limitations.")
 
     pose_sanity_markers = [
         "private const float MaxHeadLocalDistanceSquared = 9f;",

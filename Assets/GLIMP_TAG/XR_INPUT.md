@@ -45,3 +45,19 @@ Before a palm, wrist-root, or Touch-controller pose is written to a hand proxy, 
 A rejected hand pose disables only that hand proxy. The locomotion component treats an inactive proxy as untracked and clears that hand's movement history, so a bad sample cannot become a large movement impulse on the next valid frame. The other hand and the controller fallback can continue independently.
 
 This is defensive input filtering, not proof of correct tracking. The limits are conservative prototype bounds and still need calibration with real Quest hand tracking, controller fallback, recentering, and different player heights.
+
+
+## Headset center-eye pose validation (Update 25)
+
+The local XR camera driver now checks the HMD sample before writing the camera transform:
+
+- If the runtime exposes `CommonUsages.isTracked`, a false value rejects the sample. Runtimes that do not expose that optional feature can still use the finite/range-checked pose path.
+- Center-eye position components must be finite and remain within a 3.0 m radius of the tracking-space origin.
+- Center-eye rotation components must be finite and have a squared magnitude within 0.25–4.0; accepted rotations are normalized before assignment.
+- A missing device, unavailable feature, untracked sample, or malformed pose leaves the last safe camera transform untouched and reports `HasValidHeadPose = false`.
+
+This avoids writing NaN/Infinity or obviously out-of-range headset data into the local camera during tracking transitions. It does not replace the Quest runtime's own tracking or guarantee comfort. The 3.0 m bound is a generous prototype guard and must be checked with real player heights, recentering, seated/standing modes, and all three target headsets.
+
+Unity 6.3 documents `CommonUsages.isTracked` as the XR device-tracking state. See [Unity 6000.3 CommonUsages.isTracked](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/xr/commonusages/istracked).
+
+No Unity Editor compile, APK build, or Quest device test has been performed for this change.

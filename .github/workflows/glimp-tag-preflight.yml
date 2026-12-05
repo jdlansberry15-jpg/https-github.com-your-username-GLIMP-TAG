@@ -31,7 +31,7 @@ jobs:
         run: python tools/validate_project.py --report build/glimp-tag-preflight.json
 
       - name: Install C# grammar parser
-        run: python -m pip install --disable-pip-version-check tree-sitter tree-sitter-c-sharp
+        run: python -m pip install --disable-pip-version-check tree-sitter==0.27.0 tree-sitter-c-sharp==0.24.0
 
       - name: Parse all Unity C# source files
         run: python tools/check_csharp_syntax.py

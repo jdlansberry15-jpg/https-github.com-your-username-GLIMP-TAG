@@ -44,6 +44,12 @@ remains a convenience for an Editor session. Unity documents the pre-export hook
 Advanced settings field here:
 https://docs.unity.com/en-us/build-automation/advanced-build-configuration/run-custom-scripts-during-the-build-process
 
+## Android SDK selection (checked 2026-12-06)
+
+For this project's Unity **6000.3.28f1** editor version, Unity's current Android SDK availability table lists SDK **35, 36, and 37** for Unity 6000.3.26 and later. Unity's guidance says to select the maximum SDK version available for the chosen Editor line in the Build Automation target. Therefore select **Android SDK 37** in the target configuration if it is offered by the Dashboard. Availability does not guarantee compatibility; if Unity's build log reports an SDK/toolchain issue, record the selected SDK and use the exact failure message before changing versions. Do not change the project's Android minimum SDK solely to match the Build Automation SDK selection.
+
+Official reference: https://docs.unity.com/en-us/build-automation/reference/available-android-sdk-versions
+
 ## Set up the cloud build from a Chromebook
 
 1. Open the Unity Dashboard in Chrome and sign in with a Unity ID.

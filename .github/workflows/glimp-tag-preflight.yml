@@ -36,6 +36,18 @@ jobs:
       - name: Parse all Unity C# source files
         run: python tools/check_csharp_syntax.py
 
+      - name: Inventory Unity Editor import readiness
+        run: python tools/check_unity_import_readiness.py --report build/glimp-tag-unity-import-readiness.json
+
+      - name: Upload Unity import readiness report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glimp-tag-unity-import-readiness
+          path: build/glimp-tag-unity-import-readiness.json
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload preflight report
         if: always()
         uses: actions/upload-artifact@v4

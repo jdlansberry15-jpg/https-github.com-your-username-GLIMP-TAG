@@ -49,6 +49,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--strict", action="store_true", help="Return exit code 2 when Unity-generated prerequisites are missing.")
     args = parser.parse_args()
     result = inspect(args.root.resolve())
     output = json.dumps(result, indent=2) + "\n"
@@ -56,6 +57,9 @@ def main():
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(output, encoding="utf-8")
+    if args.strict and result["missing"]:
+        print("STRICT CHECK FAILED: missing Unity prerequisites: " + ", ".join(result["missing"]))
+        return 2
     return 0
 
 if __name__ == "__main__":

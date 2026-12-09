@@ -37,7 +37,7 @@ jobs:
         run: python tools/check_csharp_syntax.py
 
       - name: Inventory Unity Editor import readiness
-        run: python tools/check_unity_import_readiness.py --report build/glimp-tag-unity-import-readiness.json
+        run: python tools/check_unity_import_readiness.py --strict --report build/glimp-tag-unity-import-readiness.json
 
       - name: Upload Unity import readiness report
         if: always()

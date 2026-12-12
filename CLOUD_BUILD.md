@@ -34,13 +34,34 @@ public static void PreExport()
 ```
 
 For the Android build target, open **Advanced settings → Script hooks → Pre-Export Method Name**
-and enter **`PreExport`**. Unity calls this public static Editor method after script compilation
-and before exporting the Player. It synchronously generates the forest scene and network player
+and enter the fully qualified method name **`GlimpTagProjectBuilder.PreExport`** (the class is in
+the global namespace; do not enter only `PreExport`). Unity's current Build Automation API
+requires the public static method name in `ClassName.MethodName` form. Unity calls this method
+after Editor script compilation and before Player export. It synchronously generates the forest scene and network player
 prefab, configures Android ARM64 / IL2CPP / APK settings, and prepares OpenXR. If preparation
 throws an exception, the pre-export hook fails instead of silently continuing.
 
 This explicit hook is the cloud-build path; the Editor's automatic project-open preparation
-remains a convenience for an Editor session. Unity documents the pre-export hook and the
+remains a convenience for an Editor session. Before starting the first build, verify these exact Dashboard values:
+
+| Dashboard setting | Value |
+|---|---|
+| Source control | GitHub repository above |
+| Branch | `main` |
+| Project subfolder path | blank (Unity folders are at repository root) |
+| Unity Editor | `6000.3.28f1` |
+| Target platform | Android |
+| Android SDK | `37` (maximum listed for Unity 6000.3.26+; re-check the table when configuring) |
+| Build app bundles (.aab) instead of an APK | OFF |
+| Pre-Export Method Name | `GlimpTagProjectBuilder.PreExport` |
+| Scenes | use project Build Settings; the hook inserts `Assets/Scenes/GLIMP_TAG.unity` |
+
+The method name is case-sensitive. If the Dashboard has a separate **Pre-Build Script** field,
+leave it blank; this project uses the C# **Pre-Export Method** field. Save the target before
+launching the build. The first run is expected to be the real Package Manager/import/compiler
+test; preserve the complete Editor log if it fails.
+
+Unity documents the pre-export hook and the
 Advanced settings field here:
 https://docs.unity.com/en-us/build-automation/advanced-build-configuration/run-custom-scripts-during-the-build-process
 

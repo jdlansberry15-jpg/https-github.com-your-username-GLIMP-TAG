@@ -43,7 +43,8 @@ public sealed class GlimpTagProjectBuilder : IPreprocessBuildWithReport
 
     /// <summary>
     /// Explicit Unity Build Automation pre-export hook. Configure the Android
-    /// target's Pre-Export Method Name as "PreExport" in Unity Dashboard.
+    /// target's Pre-Export Method Name as "GlimpTagProjectBuilder.PreExport"
+    /// in Unity Dashboard (class and method; case-sensitive).
     /// This runs after Editor script compilation and fails the cloud build if
     /// the generated scene, network prefab, Android settings, or XR setup fail.
     /// </summary>

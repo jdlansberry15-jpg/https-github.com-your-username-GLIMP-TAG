@@ -28,6 +28,7 @@ EDITOR_OUTPUTS = [
 
 # These checks verify the committed source contract only; Unity must still compile and execute it.
 PREEXPORT_CONTRACT = [
+    ("builder-class", "public sealed class GlimpTagProjectBuilder : IPreprocessBuildWithReport", "Expected Unity build hook class"),
     ("pre-export-entry-point", "public static void PreExport()", "Public static Unity Build Automation hook"),
     ("build-target-guard", "EditorApplication.isCompiling || EditorApplication.isUpdating", "Rejects execution while Unity is compiling/updating"),
     ("project-preparation", "PrepareProject();", "Runs project generation before export"),

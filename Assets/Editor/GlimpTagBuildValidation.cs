@@ -44,6 +44,16 @@ public sealed class GlimpTagBuildValidation : IPreprocessBuildWithReport
         }
     }
 
+    /// <summary>
+    /// Runs the same structural validation immediately after the cloud pre-export
+    /// generator has saved its scene and prefab. This makes generation failures
+    /// fail the pre-export hook instead of waiting for the later build callback.
+    /// </summary>
+    public static void ValidatePreparedProject()
+    {
+        ValidateProject();
+    }
+
     private static void ValidateProject()
     {
         List<string> errors = new List<string>();

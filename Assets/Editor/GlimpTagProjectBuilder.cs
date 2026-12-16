@@ -61,7 +61,13 @@ public sealed class GlimpTagProjectBuilder : IPreprocessBuildWithReport
         {
             PrepareProject();
             AssetDatabase.SaveAssets();
-            Debug.Log("GLIMP TAG: Unity Build Automation pre-export preparation completed.");
+
+            // Fail in the configured pre-export hook if generation produced an
+            // incomplete scene/prefab/XR setup; do not defer this to player export.
+            GlimpTagBuildValidation.ValidatePreparedProject();
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("GLIMP TAG: Unity Build Automation pre-export preparation and structural validation completed.");
         }
         catch (System.Exception exception)
         {

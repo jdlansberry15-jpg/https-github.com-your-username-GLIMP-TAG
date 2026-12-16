@@ -116,3 +116,17 @@ Browser sideloaders use WebUSB, so no local ADB installation is needed. They sti
 ## Relay room-code dependency
 
 The project pins `com.unity.services.multiplayer` **2.4.1** for the Unity 6000.3 line. The generated NetworkManager receives a Relay session component and the lobby UI uses Relay join codes rather than same-Wi-Fi IP addresses. Before a real connection test, the Unity Cloud project must be linked and Authentication plus Relay enabled in Unity Dashboard. See RELAY_SETUP.md. NGO 2.13.3 is the released package line for Unity 6000.3.26f1 and later.
+
+## Fail-fast generated-project validation (added 2026-12-15)
+
+The configured `GlimpTagProjectBuilder.PreExport` hook now runs
+`GlimpTagBuildValidation.ValidatePreparedProject()` immediately after generating
+and saving the scene, network player prefab, Android settings, and OpenXR settings.
+This reuses the same structural checks that run again as a Unity build callback.
+If the generated player references, scene NetworkManager wiring, Android output
+settings, or Android OpenXR loader are incomplete, the pre-export method throws
+and the cloud build stops before player export. This reduces wasted build time
+and makes the first Unity Editor log identify setup failures earlier.
+
+This is still an Editor-time check, not evidence that Unity has successfully
+compiled or run the project. The first Build Automation execution remains required.

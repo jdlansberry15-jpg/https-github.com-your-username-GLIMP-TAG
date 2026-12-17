@@ -310,18 +310,37 @@ public sealed class GlimpTagBuildValidation : IPreprocessBuildWithReport
         }
 
         bool metaQuestFeatureEnabled = false;
+        bool controllerProfileEnabled = false;
+        bool handTrackingFeatureEnabled = false;
         OpenXRFeature[] features = settings.GetFeatures<OpenXRFeature>();
         foreach (OpenXRFeature feature in features)
         {
-            if (feature != null && feature.GetType().Name == "MetaQuestFeature" && feature.enabled)
-            {
+            if (feature == null || !feature.enabled)
+                continue;
+
+            string featureName = feature.GetType().Name;
+            if (featureName == "MetaQuestFeature")
                 metaQuestFeatureEnabled = true;
-                break;
-            }
+
+            if (featureName == "OculusTouchControllerProfile" ||
+                featureName == "MetaQuestTouchPlusControllerProfile")
+                controllerProfileEnabled = true;
+
+            if (featureName == "HandTracking" || featureName == "MetaHandTrackingAim")
+                handTrackingFeatureEnabled = true;
         }
 
+        // Meta Quest Support and at least one supported controller interaction
+        // profile are required for a usable Quest OpenXR runtime configuration.
         if (!metaQuestFeatureEnabled)
-            warnings.Add("Meta Quest Support feature was not detected as enabled. Verify the Android OpenXR feature group.");
+            errors.Add("Meta Quest Support OpenXR feature is not enabled for Android.");
+
+        if (!controllerProfileEnabled)
+            errors.Add("No supported Quest Touch controller interaction profile is enabled for Android.");
+
+        // Hand tracking is an optional input path; controller fallback remains available.
+        if (!handTrackingFeatureEnabled)
+            warnings.Add("OpenXR hand tracking features were not detected as enabled. Controller input remains the fallback.");
     }
 
     private static void ValidateSerializedReferences(

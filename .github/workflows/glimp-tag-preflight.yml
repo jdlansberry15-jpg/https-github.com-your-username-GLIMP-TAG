@@ -25,7 +25,7 @@ jobs:
           python-version: "3.12"
 
       - name: Check validator syntax
-        run: python -m py_compile tools/validate_project.py tools/check_csharp_syntax.py tools/check_unity_import_readiness.py tools/check_scene_bootstrap_contract.py
+        run: python -m py_compile tools/validate_project.py tools/check_csharp_syntax.py tools/check_unity_import_readiness.py tools/check_scene_bootstrap_contract.py tools/check_quest_xr_validation.py
 
       - name: Validate Unity project metadata
         run: python tools/validate_project.py --report build/glimp-tag-preflight.json
@@ -41,6 +41,9 @@ jobs:
 
       - name: Check generated scene and network prefab source contract
         run: python tools/check_scene_bootstrap_contract.py
+
+      - name: Check Quest Android OpenXR validation contract
+        run: python tools/check_quest_xr_validation.py
 
       - name: Upload Unity import readiness report
         if: always()

@@ -12,6 +12,8 @@ VALIDATOR = ROOT / "Assets/Editor/GlimpTagBuildValidation.cs"
 REQUIRED = {
     "android-openxr-settings": 'perTarget.ManagerSettingsForBuildTarget(BuildTargetGroup.Android)',
     "openxr-loader": 'loader is OpenXRLoader',
+    "single-pass-instanced-rendering": 'settings.renderMode != OpenXRSettings.RenderMode.SinglePassInstanced',
+    "single-pass-failure-message": 'OpenXR stereo rendering must use Single Pass Instanced for the Quest build.',
     "meta-quest-support": 'featureName == "MetaQuestFeature"',
     "touch-controller-profile": 'featureName == "OculusTouchControllerProfile"',
     "quest-touch-plus-profile": 'featureName == "MetaQuestTouchPlusControllerProfile"',

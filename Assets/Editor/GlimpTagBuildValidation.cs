@@ -309,6 +309,9 @@ public sealed class GlimpTagBuildValidation : IPreprocessBuildWithReport
             return;
         }
 
+        if (settings.renderMode != OpenXRSettings.RenderMode.SinglePassInstanced)
+            errors.Add("OpenXR stereo rendering must use Single Pass Instanced for the Quest build.");
+
         bool metaQuestFeatureEnabled = false;
         bool controllerProfileEnabled = false;
         bool handTrackingFeatureEnabled = false;

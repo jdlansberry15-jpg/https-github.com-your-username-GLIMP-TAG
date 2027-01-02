@@ -1,6 +1,6 @@
 # GLIMP TAG — Unity 6000.3.28f1 Android toolchain audit
 
-Checked: 2026-12-29
+Checked: 2027-01-01
 
 This is a source/configuration audit for the Chromebook-first Quest cloud-build target. It is not a Unity compilation or device test.
 
@@ -19,8 +19,8 @@ For Unity Editor `6000.3.28f1`, Unity's current documentation gives:
 |---|---|
 | Unity Editor | `6000.3.28f1` |
 | Unity Android Build Tools | `36.0.0` |
-| Unity Android command-line tools | `16` |
-| Unity Android platform-tools | `36.0.0` |
+| Unity Android command-line tools | `21.0` |
+| Unity Android platform-tools | `37.0.1` |
 | Unity Android NDK | `r27c` (`27.2.12479018`) |
 | Unity OpenJDK | `17` |
 | Build Automation Android SDK selector | `SDK 37` (highest listed for Unity 6000.3.26+) |
@@ -28,9 +28,9 @@ For Unity Editor `6000.3.28f1`, Unity's current documentation gives:
 | Architecture | ARM64 |
 | Scripting backend | IL2CPP |
 
-Important distinction: Build Automation's **Android SDK selector** is a target setting and must be set to the highest available SDK for the chosen Editor version. Unity's bundled Build Tools / command-line tools / platform-tools / NDK / JDK are separate toolchain components. **Correction (2026-12-29):** the earlier values `21.0` and `37.0.1` were mistakenly taken from a Unity 6000.0 toolchain row. For this project's exact `6000.3.28f1` release, the 6000.3+ table specifies command-line tools `16` and platform-tools `36.0.0`. Do not mistake SDK 37 for the Android Build Tools version; the documented Build Tools version is 36.0.0.
+Important distinction: Build Automation's **Android SDK selector** is a target setting and must be set to the highest available SDK for the chosen Editor version. Unity's bundled Build Tools / command-line tools / platform-tools / NDK / JDK are separate toolchain components. **Correction (2027-01-01):** the earlier values `16` and `36.0.0` were taken from the Unity 6000.3.0f1–6000.3.25f1 row. The project's exact release `6000.3.28f1` falls in the `6000.3.28f1+` row, which specifies command-line tools `21.0` and platform-tools `37.0.1`. Keep Android Build Tools at `36.0.0`; SDK 37 is the separate Build Automation SDK selector.
 
-Unity notes that SDK availability does not guarantee compatibility. The actual package resolution and build log remain the definitive project-specific check.
+Unity notes that SDK availability does not guarantee compatibility. The actual package resolution and build log remain the definitive project-specific check. The repository currently has no committed `Packages/packages-lock.json`, so the resolved package graph is not pinned or proven by source checks.
 
 ## XR package compatibility
 
@@ -71,7 +71,7 @@ That workflow did **not** run Unity Editor, Unity Package Manager, IL2CPP, or an
 
 No Unity installation is needed on the Chromebook. The missing operation is an authenticated Unity Dashboard setup and remote build. Open Unity Dashboard in Chrome, connect the repository, set the Android target values above, save, review the organization's current usage/cost controls, then start one manual build. If it fails, preserve the full Unity build log and fix the first package/compiler error before retrying.
 
-Official references (rechecked 2026-12-29):
+Official references (rechecked 2027-01-01):
 
 - Unity Build Automation Android SDK availability: https://docs.unity.com/en-us/build-automation/reference/available-android-sdk-versions
 - Unity 6000.3 Android dependency versions: https://docs.unity.com/en-us/engine/6000.3/manual/platform-specific/android/getting-started/sdksetup/supported-dependency-versions
